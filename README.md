@@ -117,4 +117,4 @@ the copyright notice stays with it. It comes with no warranty.
 Not covered by the license: the CerealCommitter logo (`assets\logo.png` and the copy built into
 `version.dll`). It remains © CerealCommitter; if you reuse the code, use your own logo.
 911 Operator is © Jutsu Games; this project is not affiliated with them and contains none of the
-game's code or assets.
+game's files or assets.
