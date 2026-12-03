@@ -25,10 +25,12 @@ map, the squads and shops screen, and side panels) already spread to the screen 
 left as they are.
 
 ## Install
-1. Copy `bin\version.dll` and `bin\OperatorFix.Managed.dll` into the game folder, next to
-   `911.exe`. For Steam, that is `<Steam library>\steamapps\common\911 Operator\`.
-   Optionally copy `bin\911OperatorFix.ini` too; it documents every setting, but the settings
-   window creates it for you.
+1. Download `911OperatorFix-v<version>.zip` from the
+   [Releases](https://github.com/CerealCommitter/911-Operator-Ultrawide-and-Super-Ultrawide-Fix/releases)
+   page and extract it. Copy `version.dll` and `OperatorFix.Managed.dll` into the game folder,
+   next to `911.exe`. For Steam, that is `<Steam library>\steamapps\common\911 Operator\`.
+   Optionally copy `911OperatorFix.ini` too; it documents every setting, but the settings window
+   creates it for you. (The same files are in this repository's `bin\` folder.)
 2. Start the game from Steam and pick **Play 911 Operator**. The fix's settings window opens
    instead of Unity's "911 Operator Configuration" window.
 
@@ -109,5 +111,10 @@ included in this repository). Run `build.cmd`; set `GAME_DIR` first if the game 
 `D:\SteamLibrary\steamapps\common\911 Operator`. The output goes to `bin\`.
 
 ## License
-MIT; see `LICENSE`. 911 Operator is a trademark of its owners; this project is not affiliated
-with them and contains none of the game's code or assets.
+The code is released under the [MIT License](LICENSE): you can use, modify, and share it, as long as
+the copyright notice stays with it. It comes with no warranty.
+
+Not covered by the license: the CerealCommitter logo (`assets\logo.png` and the copy built into
+`version.dll`). It remains © CerealCommitter; if you reuse the code, use your own logo.
+911 Operator is © Jutsu Games; this project is not affiliated with them and contains none of the
+game's code or assets.
