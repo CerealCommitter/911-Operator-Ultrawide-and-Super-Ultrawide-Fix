@@ -96,8 +96,9 @@ void RoundRect(GraphicsPath& p, REAL x, REAL y, REAL w, REAL h, REAL r) {
 
 bool Visible(const LauncherSpec& spec, size_t i) {
     const LauncherChoice& c = spec.choices[i];
-    if (c.showWhenChoice < 0 || c.showWhenChoice >= (int)spec.choices.size()) return true;
-    return spec.choices[c.showWhenChoice].selected == c.showWhenValue;
+    if (c.showWhenChoice < 0 || c.showWhenChoice >= (int)spec.choices.size() || c.showWhenChoice == (int)i) return true;
+    // shown only while the choice it depends on is itself shown (and set to the value)
+    return spec.choices[c.showWhenChoice].selected == c.showWhenValue && Visible(spec, (size_t)c.showWhenChoice);
 }
 
 // Number of visible choices with the current selections.

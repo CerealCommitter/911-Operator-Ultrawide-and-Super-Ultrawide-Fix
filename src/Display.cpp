@@ -131,6 +131,10 @@ HWND WINAPI CreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWOR
 {
     const bool isGame = !IS_INTRESOURCE(cls) && !lstrcmpiW(cls, L"UnityWndClass") && !g_game && !parent;
     if (!isGame) return g_realCreateWindowExW(exStyle, cls, title, style, x, y, w, h, parent, menu, inst, param);
+    if (!g_active) {  // Fill mode: only remembered, for the focus hand-off in ShowWindow_Hook
+        g_game = g_realCreateWindowExW(exStyle, cls, title, style, x, y, w, h, parent, menu, inst, param);
+        return g_game;
+    }
     g_backdrop = CreateBackdrop(inst);
     HWND hwnd = g_realCreateWindowExW(exStyle | WS_EX_APPWINDOW, cls, title, (style & ~WS_OVERLAPPEDWINDOW) | WS_POPUP,
                                       g_box.left, g_box.top, g_box.right - g_box.left, g_box.bottom - g_box.top,
@@ -150,7 +154,7 @@ HWND WINAPI CreateWindowExW_Hook(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWOR
 
 BOOL WINAPI SetWindowPos_Hook(HWND hwnd, HWND after, int x, int y, int w, int h, UINT flags)
 {
-    if (hwnd && hwnd == g_game) {
+    if (hwnd && hwnd == g_game && g_active) {
         if (!(flags & SWP_NOMOVE)) {
             int bw = g_box.right - g_box.left, bh = g_box.bottom - g_box.top;
             int cw = (flags & SWP_NOSIZE) ? bw : w, ch = (flags & SWP_NOSIZE) ? bh : h;
@@ -181,6 +185,17 @@ static void SetCommandLine(const wchar_t* extra)
     Log("Display: Unity command line +%S%s", extra, ok ? "" : " (hook FAILED)");
 }
 
+// Unity pauses while its window isn't the active one, and when Steam (or anything else) starts
+// the game Windows may refuse to bring the new window to the front: the game then sat on its
+// first scene until clicked. The first time the game window is shown we make sure it is in front.
+static void InstallWindowHooks()
+{
+    bool ok = PatchIAT("user32.dll", "CreateWindowExW", (void*)CreateWindowExW_Hook, (void**)&g_realCreateWindowExW) &
+              PatchIAT("user32.dll", "SetWindowPos", (void*)SetWindowPos_Hook, (void**)&g_realSetWindowPos) &
+              PatchIAT("user32.dll", "ShowWindow", (void*)ShowWindow_Hook, (void**)&g_realShowWindow);
+    Log("Display: window hooks %s", ok ? "installed" : "PARTLY FAILED");
+}
+
 void DisplayInstall()
 {
     wchar_t extra[200];
@@ -190,6 +205,7 @@ void DisplayInstall()
         _snwprintf_s(extra, _countof(extra), _TRUNCATE, L" -screen-fullscreen %d -screen-width %d -screen-height %d",
                      g_settings.windowed ? 0 : 1, bw, bh);
         SetCommandLine(extra);
+        InstallWindowHooks();
         return;
     }
     HMONITOR mon = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
@@ -206,10 +222,7 @@ void DisplayInstall()
     Log("Display: centred %dx%d on a %dx%d monitor", bw, bh, mw, mh);
     _snwprintf_s(extra, _countof(extra), _TRUNCATE, L" -popupwindow -screen-fullscreen 0 -screen-width %d -screen-height %d", bw, bh);
     SetCommandLine(extra);
-    bool ok = PatchIAT("user32.dll", "CreateWindowExW", (void*)CreateWindowExW_Hook, (void**)&g_realCreateWindowExW) &
-              PatchIAT("user32.dll", "SetWindowPos", (void*)SetWindowPos_Hook, (void**)&g_realSetWindowPos) &
-              PatchIAT("user32.dll", "ShowWindow", (void*)ShowWindow_Hook, (void**)&g_realShowWindow);
-    Log("Display: window hooks %s", ok ? "installed" : "PARTLY FAILED");
+    InstallWindowHooks();
 }
 
 FARPROC DisplayWrapImport(const char* name, FARPROC real)

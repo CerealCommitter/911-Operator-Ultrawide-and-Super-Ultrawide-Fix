@@ -85,12 +85,40 @@ bool RunLauncher()
     const Mode box16 = {(monHt * 16 / 9) & ~1, monHt};
 
     std::vector<Mode> modes = MonitorModes(monW, monHt);
-    int curW = ReadPref(kWidth, monW), curH = ReadPref(kHeight, monHt);
-    bool fullscreen = ReadPref(kFullscreen, 1) != 0;
+    // Window sizes: only those whose framed window (title bar included) fits the screen's work
+    // area, so the bottom of the game isn't hidden below the screen or behind the taskbar.
+    std::vector<Mode> windows;
+    {
+        const int workW = mi.rcWork.right - mi.rcWork.left, workH = mi.rcWork.bottom - mi.rcWork.top;
+        std::vector<Mode> cand = modes;
+        for (Mode c : {Mode{3440, 1080}, Mode{2560, 1080}, Mode{1920, 1080}, Mode{1600, 900}, Mode{1280, 720}}) cand.push_back(c);
+        for (const Mode& c : cand) {
+            RECT r = {0, 0, c.w, c.h};
+            AdjustWindowRectEx(&r, WS_OVERLAPPEDWINDOW, FALSE, 0);
+            if (r.right - r.left > workW || r.bottom - r.top > workH) continue;
+            if (std::none_of(windows.begin(), windows.end(), [&](const Mode& m) { return m.w == c.w && m.h == c.h; }))
+                windows.push_back(c);
+        }
+        std::sort(windows.begin(), windows.end(), [](const Mode& x, const Mode& y) { return x.w != y.w ? x.w > y.w : x.h > y.h; });
+        if (windows.empty()) windows.push_back({1280, 720});
+    }
+
+    // The Fill-mode sizes live in our INI: in the centred modes Unity's own values hold the box
+    // size, which must not become the Fill choice next time. First run: Unity's values.
+    bool fullscreen = GetPrivateProfileIntW(L"Display", L"Windowed", 0, ini) == 0;
+    int fullW = GetPrivateProfileIntW(L"Display", L"Width", 0, ini), fullH = GetPrivateProfileIntW(L"Display", L"Height", 0, ini);
+    int winW = GetPrivateProfileIntW(L"Display", L"WindowWidth", 0, ini), winH = GetPrivateProfileIntW(L"Display", L"WindowHeight", 0, ini);
+    if (fullW <= 0 || fullH <= 0) {
+        int w = ReadPref(kWidth, monW), h = ReadPref(kHeight, monHt);
+        if (ReadPref(kFullscreen, 1)) { fullW = w; fullH = h; } else { fullscreen = false; winW = w; winH = h; }
+    }
     int quality = std::min(std::max(ReadPref(kQuality, 5), 0), 5);
-    int resIndex = 0;
-    for (size_t i = 0; i < modes.size(); ++i)
-        if (modes[i].w == curW && modes[i].h == curH) resIndex = (int)i;
+    auto indexOf = [](const std::vector<Mode>& list, int w, int h) {
+        for (size_t i = 0; i < list.size(); ++i) if (list[i].w == w && list[i].h == h) return (int)i;
+        return 0;  // largest
+    };
+    int resIndex = indexOf(modes, fullW, fullH);
+    int winIndex = indexOf(windows, winW, winH);
 
     if (showAtLaunch || shift) {
         LauncherSpec spec;
@@ -101,16 +129,20 @@ bool RunLauncher()
         LauncherChoice picture{L"Picture", {L"Fill the screen"}, (int)g_settings.picture};
         picture.items.push_back(L"21:9 centered (" + ModeText(box21) + L")");
         picture.items.push_back(L"16:9 centered (" + ModeText(box16) + L")");
-        LauncherChoice res{L"Resolution", {}, resIndex};
-        for (const Mode& m : modes) res.items.push_back(ModeText(m));
-        res.showWhenChoice = 0;
-        res.showWhenValue = kFill;
         LauncherChoice display{L"Display", {L"Fullscreen", L"Windowed"}, fullscreen ? 0 : 1};
         display.showWhenChoice = 0;
         display.showWhenValue = kFill;
+        LauncherChoice res{L"Resolution", {}, resIndex};
+        for (const Mode& m : modes) res.items.push_back(ModeText(m));
+        res.showWhenChoice = 1;
+        res.showWhenValue = 0;
+        LauncherChoice win{L"Window size", {}, winIndex};
+        for (const Mode& m : windows) win.items.push_back(ModeText(m));
+        win.showWhenChoice = 1;
+        win.showWhenValue = 1;
         LauncherChoice qual{L"Graphics quality", {}, quality};
         for (const wchar_t* q : kQualityNames) qual.items.push_back(q);
-        spec.choices = {picture, res, display, qual};
+        spec.choices = {picture, display, res, win, qual};
         spec.checkboxText = L"Show this window every time the game starts";
         spec.hintText = L"If you turn this off, hold Shift while the game starts to bring it back.";
         spec.checked = showAtLaunch;
@@ -119,9 +151,10 @@ bool RunLauncher()
             return false;
         }
         g_settings.picture = (PictureMode)spec.choices[0].selected;
-        resIndex = spec.choices[1].selected;
-        fullscreen = spec.choices[2].selected == 0;
-        quality = spec.choices[3].selected;
+        fullscreen = spec.choices[1].selected == 0;
+        resIndex = spec.choices[2].selected;
+        winIndex = spec.choices[3].selected;
+        quality = spec.choices[4].selected;
         WritePrivateProfileStringW(L"Display", L"Picture",
                                    g_settings.picture == kWide16x9 ? L"16:9" : g_settings.picture == kUltrawide21x9 ? L"21:9" : L"Fill", ini);
         WritePrivateProfileStringW(L"Launcher", L"ShowAtLaunch", spec.checked ? L"1" : L"0", ini);
@@ -129,13 +162,25 @@ bool RunLauncher()
         Log("Launcher: skipped (ShowAtLaunch=0; hold Shift while starting to open it)");
     }
 
-    // A centred box that doesn't fit narrower than the box itself is just "fill".
+    // A centred box on a monitor not wider than the box itself is just "fill".
     Mode box = g_settings.picture == kWide16x9 ? box16 : box21;
     if (g_settings.picture != kFill && box.w >= monW) {
         Log("Launcher: monitor is not wider than the centred box, using Fill");
         g_settings.picture = kFill;
     }
-    Mode m = modes.empty() ? Mode{monW, monHt} : modes[std::min(std::max(resIndex, 0), (int)modes.size() - 1)];
+    const Mode full = modes.empty() ? Mode{monW, monHt} : modes[std::min(std::max(resIndex, 0), (int)modes.size() - 1)];
+    const Mode window = windows[std::min(std::max(winIndex, 0), (int)windows.size() - 1)];
+    auto writeInt = [&](const wchar_t* k, int v) {
+        wchar_t num[16];
+        _snwprintf_s(num, _countof(num), _TRUNCATE, L"%d", v);
+        WritePrivateProfileStringW(L"Display", k, num, ini);
+    };
+    writeInt(L"Width", full.w);
+    writeInt(L"Height", full.h);
+    writeInt(L"WindowWidth", window.w);
+    writeInt(L"WindowHeight", window.h);
+    writeInt(L"Windowed", fullscreen ? 0 : 1);
+    Mode m = fullscreen ? full : window;
     if (g_settings.picture != kFill) { m = box; fullscreen = false; }
     g_settings.width = m.w;
     g_settings.height = m.h;

@@ -49,7 +49,9 @@ configuration window:
     shape at your monitor's full height (3440x1440 or 2560x1440 on a 1440p monitor), with black
     bars at the sides. Choose one of these if you prefer the original layout of the squads and
     shops screen and the side panels to having them spread across the full width.
-- **Resolution** and **Display** (*Fullscreen* or *Windowed*): as in Unity's window. Shown for
+- **Display** (*Fullscreen* or *Windowed*), with **Resolution** for fullscreen or **Window size**
+  for windowed. Window sizes are limited to those that fit on the screen with the title bar and
+  taskbar, so the bottom of the game is never cut off. Shown for
   *Fill the screen* only.
 - **Graphics quality**: Fastest to Fantastic, as in Unity's window.
 - **Show this window every time the game starts**: untick to start straight away with your
@@ -68,6 +70,13 @@ the monitor it last used.
 [Display]
 ; Fill, 21:9 or 16:9 (chosen in the launcher)
 Picture=Fill
+; Fill: 0 = fullscreen at Width x Height, 1 = window of WindowWidth x WindowHeight
+; (0 sizes = take them from the game's own settings)
+Windowed=0
+Width=0
+Height=0
+WindowWidth=0
+WindowHeight=0
 [Launcher]
 ; 0 = start the game straight away (hold Shift while starting to open the launcher)
 ShowAtLaunch=1
@@ -87,6 +96,8 @@ in place of the system DLL of the same name (and passes every call on to it). It
 - answers Unity's configuration window with OK without showing it;
 - for the centered modes, starts Unity as a borderless window and places it in the middle of
   the monitor in front of a black backdrop window;
+- brings the game window to the front when it first appears (Unity pauses while its window
+  isn't the active one);
 - loads `OperatorFix.Managed.dll`, a small C# component, into the game once Unity's first
   scene is up. It adjusts the interface scaling, the map camera, and the menu camera at run
   time, and only when the screen is wider than 16:9.
