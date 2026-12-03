@@ -6,3 +6,8 @@ bin/*.obj
 dist/
 dump/
 backup/
+
+# full-size screenshot originals and the Steam guide draft stay local
+screenshots/*.png
+!screenshots/launcher-window.png
+screenshots/guide/

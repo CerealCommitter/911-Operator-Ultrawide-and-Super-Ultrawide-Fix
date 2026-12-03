@@ -24,6 +24,19 @@ Gameplay, calls, maps, and graphics are otherwise unchanged. The game's other sc
 map, the squads and shops screen, and side panels) already spread to the screen edges and are
 left as they are.
 
+### Before and after (32:9, 5120x1440)
+The tip of the day, cut off at the top before the fix:
+
+![Tip of the day before and after the fix](screenshots/compare-tip-32x9.jpg)
+
+The dispatch map dragged to the left edge of the city:
+
+![Dispatch map before and after the fix](screenshots/compare-map-32x9.jpg)
+
+The main menu:
+
+![Main menu before and after the fix](screenshots/compare-menu-32x9.jpg)
+
 ## Install
 1. Download `911OperatorFix-v<version>.zip` from the
    [Releases](https://github.com/CerealCommitter/911-Operator-Ultrawide-and-Super-Ultrawide-Fix/releases)
@@ -44,6 +57,8 @@ The call editor (Steam's "Launch Edit Calls!" option, `CallEditor.exe`) is not a
 ## Settings window
 Opens when the game starts, before the game loads its settings, and replaces Unity's own
 configuration window:
+
+![The fix's settings window](screenshots/launcher-window.png)
 
 - **Picture**:
   - *Fill the screen* (default): the game uses the whole monitor, with the fixes above.
@@ -114,7 +129,8 @@ included in this repository). Run `build.cmd`; set `GAME_DIR` first if the game 
 The code is released under the [MIT License](LICENSE): you can use, modify, and share it, as long as
 the copyright notice stays with it. It comes with no warranty.
 
-Not covered by the license: the CerealCommitter logo (`assets\logo.png` and the copy built into
-`version.dll`). It remains © CerealCommitter; if you reuse the code, use your own logo.
-911 Operator is © Jutsu Games; this project is not affiliated with them and contains none of the
-game's files or assets.
+Not covered by the license:
+- The CerealCommitter logo (`assets\logo.png` and the copy built into `version.dll`). It
+  remains © CerealCommitter; if you reuse the code, use your own logo.
+- The screenshots in `screenshots\`, which show the game. 911 Operator is © Jutsu Games; this
+  project is not affiliated with them and contains none of the game's files or assets.
