@@ -1,0 +1,8 @@
+obj/
+bin/*.exp
+bin/*.lib
+bin/*.obj
+*.log
+dist/
+dump/
+backup/

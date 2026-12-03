@@ -1,0 +1,35 @@
+// Embedded resources for the fix DLL.
+#include <winver.h>
+#include "LauncherUI.h"
+#include "Version.h"
+
+IDR_LAUNCHER_LOGO RCDATA "..\\assets\\logo.png"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    OPFIX_VERSION_MAJOR, OPFIX_VERSION_MINOR, OPFIX_VERSION_PATCH, 0
+ PRODUCTVERSION OPFIX_VERSION_MAJOR, OPFIX_VERSION_MINOR, OPFIX_VERSION_PATCH, 0
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_DLL
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "CerealCommitter"
+            VALUE "FileDescription",  "911 Operator - Ultrawide & Super-Ultrawide Fix"
+            VALUE "FileVersion",      OPFIX_VERSION_STR
+            VALUE "InternalName",     "version.dll"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 CerealCommitter. MIT License."
+            VALUE "OriginalFilename", "version.dll"
+            VALUE "ProductName",      "911 Operator - Ultrawide & Super-Ultrawide Fix"
+            VALUE "ProductVersion",   OPFIX_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
